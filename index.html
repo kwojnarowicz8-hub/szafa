@@ -118,7 +118,7 @@ label.l{display:block;font-weight:600;margin:14px 0 6px}
 .gr button{min-height:56px;padding:8px 12px;text-align:left;background:#fff;color:var(--ink);border-radius:5px;font-weight:700;font-size:17px;border-bottom:4px solid var(--red)}
 .card{background:var(--deep);border-radius:8px;padding:18px;margin-bottom:16px}.card h2{margin-top:0}
 .card ol{padding-left:20px;margin:0 0 14px}.card li{margin-bottom:8px}
-.mut{color:var(--soft);font-size:14px}
+.mut{color:var(--soft);font-size:14px}.big{width:100%;min-height:54px;font-size:19px;margin-bottom:12px}summary{min-height:44px;padding:10px 0;font-weight:600;cursor:pointer}
 .err{background:#fff;color:#8d0f27;border-radius:5px;padding:12px 14px;font-weight:600}
 code{background:#fff;color:var(--ink);border-radius:3px;padding:1px 5px;font-size:14px;overflow-wrap:anywhere}
 </style>
@@ -315,20 +315,25 @@ const bg=id=>art(id)?` style="background-image:url('${esc(art(id))}')"`:'';
 const rows=(ids,ctx='')=>{const n=L.push(ids)-1;return`<div data-l="${n}" data-x="${esc(ctx)}">`+ids.map((id,i)=>{const t=T(id);return`<div class="tr" data-id="${esc(id)}"><button class="go" data-go="${i}"><span class="th"${bg(id)}>${art(id)?'':ic('note')}</span><span class="tx"><b>${esc(t.t)}</b><small>${esc(t.a||'YouTube')}</small></span></button><span class="du">${mmss(t.d)}</span><button class="mo" data-mo="${i}" aria-label="Opcje: ${esc(t.t)}">${ic('more')}</button></div>`}).join('')+'</div>'};
 const mark=()=>view.querySelectorAll('.tr').forEach(r=>r.classList.toggle('now',r.dataset.id===cur()));
 const acts=(n,x='')=>n?`<div class="row"><button class="btn" data-all="0">${ic('play',20)}Odtwórz</button><button class="btn w" data-all="1">${oc('shuf',20)}Losowo</button>${x}</div>`:x?`<div class="row">${x}</div>`:'';
-const setup=()=>`<div class="card"><h2>Podłącz wyszukiwarkę</h2><p>YouTube wymaga własnego, darmowego klucza. Robisz to raz, bez podawania karty.</p><ol>
+const setup=()=>`<div class="card"><h2>Podłącz wyszukiwarkę</h2><p>Skopiuj swój klucz u Google, wróć tutaj i dotknij żółtego przycisku.</p>
+<button class="btn big" data-a="paste">Wklej klucz</button><a class="btn w big" href="https://console.cloud.google.com/apis/credentials" target="_blank" rel="noopener">Otwórz moje klucze Google</a><div id="kerr"></div>
+<form class="fi" data-f="key"><input type="text" id="kin" placeholder="Albo wklej klucz w to pole" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Klucz API"><button class="btn w">Zapisz</button></form>
+<details><summary>Nie mam jeszcze klucza</summary><p>YouTube wymaga własnego, darmowego klucza. Robisz to raz, bez podawania karty.</p><ol>
 <li>Otwórz <a href="https://console.cloud.google.com/apis/library/youtube.googleapis.com" target="_blank" rel="noopener">YouTube Data API v3</a>, zaloguj się kontem Google, utwórz projekt i kliknij „Włącz”.</li>
 <li>Wejdź w <a href="https://console.cloud.google.com/apis/credentials" target="_blank" rel="noopener">Dane logowania</a> i wybierz „Utwórz dane logowania”, potem „Klucz interfejsu API”.</li>
-<li>W ograniczeniach klucza wybierz „Witryny” i dodaj <code>${esc(location.origin)}/*</code>, a jako interfejs wskaż YouTube Data API v3.</li>
-<li>Skopiuj klucz i wklej go tutaj.</li></ol>
-<form class="fi" data-f="key"><input type="text" id="kin" placeholder="Klucz, zaczyna się od AIza" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Klucz API"><button class="btn">Zapisz</button></form><div id="kerr"></div><p class="mut">Klucz zostaje tylko w tej przeglądarce.</p></div>`;
+<li>W ograniczeniach klucza wybierz „Witryny” i dodaj <code>${esc(location.origin)}/*</code>, a jako interfejs wskaż YouTube Data API v3.</li></ol></details><p class="mut">Klucz zostaje tylko w tej przeglądarce.</p></div>`;
+async function useKey(k){const er=$('#kerr');k=(/AIza[\w-]{30,}/.exec(k)||[k.trim()])[0];
+ if(!/^[\w.-]{20,}$/.test(k)){er.innerHTML='<p class="err">To, co jest skopiowane, nie wygląda na klucz. Skopiuj go u Google i spróbuj jeszcze raz.</p>';return}
+ er.innerHTML=wait;try{await api('videos',{part:'id',chart:'mostPopular',maxResults:1},k);S.key=k;save();toast('Podłączone. Szukaj, czego chcesz.');draw()}catch(x){er.innerHTML=`<p class="err">${esc(x.message)}</p>`}}
 const wait='<p class="mut">Wczytuję…</p>',fail=e=>e.message==='nokey'?setup():`<p class="err">${esc(e.message)}</p>`;
 const V={
  start(){
   const h=new Date().getHours(),r=S.recent.filter(id=>!isF(id)||files[id]).slice(0,12);
   return`<h1>${h<5||h>=18?'Dobry wieczór':'Dzień dobry'}</h1>`+
   (location.protocol==='file:'?'<p class="err">Ta strona jest otwarta z pliku. Własne pliki zagrają, ale YouTube wymaga adresu https, np. z GitHub Pages.</p>':'')+
+  (S.key?'':setup())+
   (r.length?`<h2>Ostatnio grane</h2><div class="sl" data-l="${L.push(r)-1}">${r.map((id,i)=>`<button data-go="${i}"><span class="th"${bg(id)}>${art(id)?'':ic('note')}</span><span class="tx"><b>${esc(T(id).t)}</b><small>${esc(T(id).a||'YouTube')}</small></span></button>`).join('')}</div>`:'')+
-  (S.key?`<h2>Popularne teraz</h2><div id="fill">${wait}</div>`:setup()+`<div class="card"><h2>Albo zacznij od razu</h2><p>Dodaj muzykę z telefonu. Gra bez reklam, także przy zablokowanym ekranie.</p><button class="btn" data-a="pick">Dodaj pliki</button></div>`)},
+  (S.key?`<h2>Popularne teraz</h2><div id="fill">${wait}</div>`:`<div class="card"><h2>Albo zacznij od razu</h2><p>Dodaj muzykę z telefonu. Gra bez reklam, także przy zablokowanym ekranie.</p><button class="btn" data-a="pick">Dodaj pliki</button></div>`)},
  szukaj(){
   return`<h1>Szukaj</h1><form class="fi" data-f="find"><input type="search" id="sin" value="${esc(sq)}" placeholder="Tytuł, wykonawca albo link YouTube" autocomplete="off" enterkeyhint="search" aria-label="Szukaj"><button class="btn" aria-label="Szukaj">${oc('find')}</button></form>`+
   (!S.key?`<p>Link do filmu z YouTube zagra od razu. Wyszukiwanie po tytule wymaga klucza.</p>${setup()}`:sq?`<div id="fill">${wait}</div>`:
@@ -382,7 +387,8 @@ const search=(q,all=false)=>{q=q.trim();
  const v=vid(q);if(v){S.tracks[v]||={id:v,t:'Utwór z YouTube',a:'',at:Date.now()};if(S.key)details([v]).then(()=>{save();paint();draw(true)}).catch(()=>{});return start([v],0,false)}
  if(lid(q))return importList(q);
  sq=q;sall=all;if(q&&S.key){S.qs=[q,...S.qs.filter(x=>x.toLowerCase()!==q.toLowerCase())].slice(0,12);save()}draw()};
-const A={pick:()=>$('#pick').click(),new:()=>newList([]),impb:()=>$('#pickb').click(),wide:()=>search(sq,true),
+const A={async paste(){let t;try{t=await navigator.clipboard.readText()}catch{$('#kerr').innerHTML='<p class="err">Przytrzymaj palec na białym polu poniżej, wybierz „Wklej” i dotknij „Zapisz”.</p>';return $('#kin').focus()}useKey(t)},
+ pick:()=>$('#pick').click(),new:()=>newList([]),impb:()=>$('#pickb').click(),wide:()=>search(sq,true),
  async more(b){b.disabled=true;b.textContent='Wczytuję…';try{await find(sq,sall,true);draw(true)}catch(e){toast(esc(e.message));draw(true)}},
  nokey(){S.key='';save();draw()},
  ren(b){const l=S.lists.find(x=>x.id===b.dataset.v);ask('Nowa nazwa',l.name,'Zapisz',n=>{l.name=n;save();draw(true)})},
@@ -403,7 +409,7 @@ view.onchange=e=>{if(e.target.id==='reg'){S.region=e.target.value;save();toast('
  if(e.target.id==='slp'){const m=+e.target.value;clearTimeout(sleep);sleep=0;if(m>0){sleep=setTimeout(()=>{sleep=0;if(on)toggle()},m*6e4);toast('Muzyka wyłączy się za '+m+' min',2200)}draw(true)}};
 view.onsubmit=async e=>{e.preventDefault();const f=e.target.dataset.f;document.activeElement?.blur();
  if(f==='find')search($('#sin').value);if(f==='imp')importList($('#iin').value);
- if(f==='key'){const k=$('#kin').value.trim(),er=$('#kerr');if(!k)return;er.innerHTML=wait;try{await api('videos',{part:'id',chart:'mostPopular',maxResults:1},k);S.key=k;save();toast('Podłączone. Szukaj, czego chcesz.');draw()}catch(x){er.innerHTML=`<p class="err">${esc(x.message)}</p>`}}};
+ if(f==='key')useKey($('#kin').value)};
 addEventListener('keydown',e=>{if(/INPUT|SELECT|BUTTON|A/.test(e.target.tagName)||dlg.open)return;if(e.code==='Space'){e.preventDefault();toggle()}});
 
 /* ---------- start ---------- */
